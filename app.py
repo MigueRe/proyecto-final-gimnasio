@@ -1,6 +1,6 @@
 # =====================================================================
 # EVALUACIÓN FINAL · INC-2505 Análisis y Exploración de Datos
-# Retención de socios de un gimnasio en Yecapixtla, Morelos
+# CENTRAL GYM · Retención de socios · Yecapixtla, Morelos
 # Autor: Miguel Ángel Rodríguez Espino
 # =====================================================================
 import duckdb
@@ -15,7 +15,7 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-st.set_page_config(page_title="Retención de socios · Gimnasio", page_icon="🏋️", layout="wide")
+st.set_page_config(page_title="CENTRAL GYM · Retención de socios", page_icon="🏋️", layout="wide")
 
 # Paleta: gris para el contexto, un solo color fuerte para lo importante
 GRIS = "#B8BEC6"
@@ -307,7 +307,8 @@ if len(df) < 20:
 # ENCABEZADO Y KPI
 # =====================================================================
 pct_riesgo = 100 * (df["segmento"] == "En riesgo de abandono").mean()
-st.title("🏋️ ¿Cómo retener a más socios del gimnasio?")
+st.title("🏋️ CENTRAL GYM · ¿Cómo retener a más socios?")
+st.caption("📍 Yecapixtla, Morelos")
 st.markdown(
     f"**{pct_riesgo:.0f} % de los socios está en riesgo de abandono.** "
     "Este tablero muestra quiénes son, qué los diferencia y qué acción conviene para cada perfil."
@@ -409,7 +410,7 @@ with tabs[0]:
 with tabs[1]:
     st.subheader("La situación")
     st.markdown("""
-Un gimnasio de Yecapixtla, Morelos, pierde socios cada mes, pero no sabe **quiénes están por irse**
+**CENTRAL GYM**, un gimnasio ubicado en Yecapixtla, Morelos, pierde socios cada mes, pero no sabe **quiénes están por irse**
 ni **qué hacer con cada tipo de socio**. Todos reciben las mismas promociones.
 
 **Pregunta de decisión:** *¿Qué perfiles de socios existen y qué acción de retención conviene aplicar a cada uno?*
@@ -417,7 +418,7 @@ ni **qué hacer con cada tipo de socio**. Todos reciben las mismas promociones.
     st.subheader("El dataset")
     st.markdown("""
 Registros de **320 socios** de un mes, simulados en DuckDB con semilla fija (`setseed(0.42)`)
-a partir de lo que guardaría el sistema de check-in y la caja del gimnasio.
+a partir de lo que guardaría el sistema de check-in y la caja de CENTRAL GYM.
 """)
     st.dataframe(pd.DataFrame({
         "Variable": ["socio_id", "plan", "horario", "entrenador_personal", "visitas_mes",
@@ -673,7 +674,7 @@ with tabs[6]:
 1. **{len(riesgo)} socios ({100 * len(riesgo) / len(limpio):.0f} %) están en riesgo de abandono:**
    vienen {riesgo['visitas_mes'].mean():.0f} veces al mes y llevan {riesgo['dias_sin_asistir'].mean():.0f} días sin asistir.
    El {100 * (riesgo['plan'] == 'Mensual').mean():.0f} % tiene **plan mensual**, el más fácil de cancelar.
-2. **Tener entrenador personal se asocia con más asistencia**, y quien asiste más también gasta más en el gimnasio.
+2. **Tener entrenador personal se asocia con más asistencia**, y quien asiste más también gasta más en CENTRAL GYM.
 3. **Los socios premium ({len(premium)}) generan {100 * premium['gasto_extra_mxn'].sum() / limpio['gasto_extra_mxn'].sum():.0f} %
    del gasto extra** aunque son solo el {100 * len(premium) / len(limpio):.0f} % de los socios.
 """)
@@ -731,5 +732,5 @@ with tabs[6]:
 """)
 
 st.divider()
-st.caption("Datos sintéticos generados en DuckDB (setseed 0.42) · INC-2505 Análisis y Exploración de Datos · "
+st.caption("CENTRAL GYM · Yecapixtla, Morelos · Datos sintéticos generados en DuckDB (setseed 0.42) · INC-2505 Análisis y Exploración de Datos · "
            "Miguel Ángel Rodríguez Espino · TecNM Campus Cuautla")
