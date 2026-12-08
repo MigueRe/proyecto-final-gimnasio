@@ -15,9 +15,10 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-st.set_page_config(page_title="Retención de socios · Gimnasio", page_icon="🏋️", layout="wide")
+st.set_page_config(page_title="Gym Retención · Análisis de socios", page_icon="🏋️", layout="wide")
 
-# Paleta: gris para el contexto, un solo color fuerte para lo importante
+# Paleta: gris para el contexto, azul marino para lo importante, rojo para alertas
+TEXTO = "#17365D"
 GRIS = "#B8BEC6"
 AZUL = "#17365D"
 ROJO = "#C0392B"
@@ -27,6 +28,27 @@ COLORES_SEGMENTO = {
     "Comprometidos constantes": "#2E86AB",
     "Socios premium": AZUL,
 }
+
+# Ajustes visuales extra: tarjetas para los KPI y títulos en mayúsculas
+st.markdown(f"""
+<style>
+[data-testid="stMetric"] {{
+    background: #F3F5F7; border: 1px solid #E2E6EA; border-radius: 12px; padding: 14px 18px;
+}}
+[data-testid="stMetricLabel"] p {{ color: #5A6169; }}
+[data-testid="stSidebar"] h2 {{ letter-spacing: .5px; }}
+.caja-insight {{
+    background: #F3F5F7; border-left: 4px solid {AZUL}; border-radius: 8px;
+    padding: 14px 18px; margin: 8px 0 18px 0;
+}}
+</style>
+""", unsafe_allow_html=True)
+
+
+def insight(texto):
+    """Caja de '¿Qué nos dicen los datos?' (storytelling)."""
+    st.markdown(f'<div class="caja-insight"><b>¿Qué nos dicen los datos?</b><br>{texto}</div>',
+                unsafe_allow_html=True)
 VARIABLES = ["visitas_mes", "minutos_sesion", "antiguedad_meses", "dias_sin_asistir", "gasto_extra_mxn"]
 NOMBRES = {
     "visitas_mes": "Visitas al mes",
@@ -40,7 +62,7 @@ NOMBRES = {
 def estilo(fig, alto=380):
     """Gráfica limpia: sin bordes, cuadrícula tenue y márgenes pequeños."""
     fig.update_layout(height=alto, margin=dict(l=10, r=10, t=50, b=10),
-                      plot_bgcolor="white", font=dict(size=13),
+                      plot_bgcolor="white", paper_bgcolor="white", font=dict(size=13),
                       title_font=dict(size=16, color=AZUL))
     fig.update_xaxes(showgrid=False, linecolor="#DDD")
     fig.update_yaxes(gridcolor="#EEE", linecolor="#DDD")
@@ -277,58 +299,82 @@ ACCIONES = {
 crudo = cargar_datos()
 limpio, bitacora, limites = limpiar(crudo)
 
-st.sidebar.header("🔎 Filtros")
-planes = st.sidebar.multiselect("Tipo de plan", ["Mensual", "Trimestral", "Anual"],
-                                default=["Mensual", "Trimestral", "Anual"])
-horarios = st.sidebar.multiselect("Horario preferido", ["Mañana", "Tarde", "Noche"],
-                                  default=["Mañana", "Tarde", "Noche"])
-st.sidebar.caption("Los filtros cambian todas las pestañas excepto la de limpieza.")
-
-etiquetas, siluetas, k_optimo, _ = segmentar(limpio)
+# ---- Barra lateral: marca y menú de navegación ----
+PAGINAS = ["Inicio", "U1. Situación y datos", "U2. Estadística descriptiva", "U3. Limpieza de datos",
+           "U4. Análisis inferencial", "U5. K-means", "Conclusiones"]
+st.sidebar.markdown("## 🏋️ GYM RETENCIÓN")
+st.sidebar.caption("Análisis y exploración de datos")
+pagina = st.sidebar.radio("Menú de navegación", PAGINAS)
 st.sidebar.divider()
-k_usuario = st.sidebar.slider("Número de segmentos (k) para explorar", 2, 8, k_optimo,
-                              help=f"La silueta recomienda k = {k_optimo}")
+st.sidebar.markdown("**Información del proyecto**")
+st.sidebar.markdown("Evaluación final · INC-2505")
+st.sidebar.markdown("Ingeniería en Sistemas Computacionales · TecNM Campus Cuautla")
+st.sidebar.markdown("Miguel Ángel Rodríguez Espino")
+st.sidebar.divider()
+st.sidebar.caption("Gym Retención | 2026")
+
+# ---- Segmentación: k se elige con la silueta (se puede cambiar en la página U5) ----
+etiquetas, siluetas, k_optimo, _ = segmentar(limpio)
+k_usuario = st.session_state.get("k_usuario", k_optimo)
 etiquetas, _, _, k_actual = segmentar(limpio, k_usuario)
 limpio = limpio.assign(cluster=etiquetas)
 mapa = nombrar_segmentos(limpio)
 limpio["segmento"] = limpio["cluster"].map(mapa)
 
-df = limpio[limpio["plan"].isin(planes) & limpio["horario"].isin(horarios)]
+# ---- Encabezado de cada página ----
+st.title("🏋️ GYM RETENCIÓN")
+SUBTITULOS = {
+    "Inicio": "¿Cómo retener a más socios del gimnasio?",
+    "U1. Situación y datos": "U1 · Situación, datos y ética",
+    "U2. Estadística descriptiva": "U2 · Estadística descriptiva y exploratoria",
+    "U3. Limpieza de datos": "U3 · Preparación y limpieza de datos",
+    "U4. Análisis inferencial": "U4 · Análisis estadístico inferencial",
+    "U5. K-means": "U5 · Segmentación de socios con K-means",
+    "Conclusiones": "Conclusiones y recomendación",
+}
+st.subheader(SUBTITULOS[pagina])
+
+# ---- Filtros de socios (elemento interactivo) ----
+if pagina not in ("U1. Situación y datos", "U3. Limpieza de datos"):
+    st.markdown("##### Filtros de socios")
+    f1, f2, f3 = st.columns(3)
+    planes = f1.multiselect("Tipo de plan", ["Mensual", "Trimestral", "Anual"],
+                            default=["Mensual", "Trimestral", "Anual"])
+    horarios = f2.multiselect("Horario preferido", ["Mañana", "Tarde", "Noche"],
+                              default=["Mañana", "Tarde", "Noche"])
+    coach = f3.multiselect("Entrenador personal", ["Sí", "No"], default=["Sí", "No"])
+    st.divider()
+else:
+    planes, horarios, coach = ["Mensual", "Trimestral", "Anual"], ["Mañana", "Tarde", "Noche"], ["Sí", "No"]
+
+df = limpio[limpio["plan"].isin(planes) & limpio["horario"].isin(horarios)
+            & limpio["entrenador_personal"].isin(coach)]
 if len(df) < 20:
     st.warning("Con estos filtros quedan menos de 20 socios. Amplía los filtros.")
     st.stop()
 
-# =====================================================================
-# ENCABEZADO Y KPI
-# =====================================================================
 pct_riesgo = 100 * (df["segmento"] == "En riesgo de abandono").mean()
-st.title("🏋️ ¿Cómo retener a más socios del gimnasio?")
-st.markdown(
-    f"**{pct_riesgo:.0f} % de los socios está en riesgo de abandono.** "
-    "Este tablero muestra quiénes son, qué los diferencia y qué acción conviene para cada perfil."
-)
-# Franja superior: KPI con contexto (valor actual contra una meta propuesta)
-META_RIESGO, META_VISITAS, META_GASTO = 15, 12, 250
-visitas_prom = df["visitas_mes"].mean()
-gasto_prom = df["gasto_extra_mxn"].mean()
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("Socios analizados", f"{len(df)}")
-k2.metric("En riesgo de abandono", f"{pct_riesgo:.0f} %",
-          delta=f"{pct_riesgo - META_RIESGO:+.0f} pts vs meta {META_RIESGO} %", delta_color="inverse")
-k3.metric("Visitas promedio al mes", f"{visitas_prom:.1f}",
-          delta=f"{visitas_prom - META_VISITAS:+.1f} vs meta {META_VISITAS}")
-k4.metric("Gasto extra promedio", f"${gasto_prom:,.0f} MXN",
-          delta=f"{gasto_prom - META_GASTO:+,.0f} vs meta ${META_GASTO}")
-st.caption("Metas propuestas para el piloto de retención. Verde = cumple, rojo = no cumple.")
-
-# Dos audiencias (6.3): el gerente ve la primera pestaña; el equipo técnico, las demás
-tabs = st.tabs(["📊 Vista ejecutiva", "1 · Situación", "2 · Exploración", "3 · Limpieza", "4 · Inferencia",
-                "5 · Segmentos", "6 · Recomendación", "7 · Pruebas del prototipo"])
 
 # =====================================================================
 # TAB 0 · DASHBOARD EJECUTIVO (U6): una sola vista para decidir
 # =====================================================================
-with tabs[0]:
+if pagina == PAGINAS[0]:
+    st.markdown("Este tablero muestra **quiénes** están por dejar el gimnasio, **qué los diferencia** "
+                "y **qué acción** conviene para cada tipo de socio.")
+    # Franja superior: KPI con contexto (valor actual contra una meta propuesta)
+    META_RIESGO, META_VISITAS, META_GASTO = 15, 12, 250
+    visitas_prom = df["visitas_mes"].mean()
+    gasto_prom = df["gasto_extra_mxn"].mean()
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Socios analizados", f"{len(df)}")
+    k2.metric("En riesgo de abandono", f"{pct_riesgo:.0f} %",
+              delta=f"{pct_riesgo - META_RIESGO:+.0f} pts vs meta {META_RIESGO} %", delta_color="inverse")
+    k3.metric("Visitas promedio al mes", f"{visitas_prom:.1f}",
+              delta=f"{visitas_prom - META_VISITAS:+.1f} vs meta {META_VISITAS}")
+    k4.metric("Gasto extra promedio", f"${gasto_prom:,.0f} MXN",
+              delta=f"{gasto_prom - META_GASTO:+,.0f} vs meta ${META_GASTO}")
+    st.caption("Metas propuestas para el piloto de retención. Verde = cumple, rojo = no cumple.")
+    st.write("")
     es_riesgo = df["segmento"] == "En riesgo de abandono"
 
     fila1 = st.columns(2)
@@ -396,12 +442,12 @@ with tabs[0]:
     plan_accion["responsable"] = plan_accion.index.map(lambda s: RESPONSABLES.get(s, ("—", "—"))[0])
     plan_accion["plazo"] = plan_accion.index.map(lambda s: RESPONSABLES.get(s, ("—", "—"))[1])
     st.dataframe(plan_accion, width="stretch")
-    st.caption("Las pestañas 1 a 6 muestran el análisis completo que respalda este tablero.")
+    insight(f"{pct_riesgo:.0f} % de los socios está en riesgo de abandono, sobre todo con plan mensual. Actuar primero con ellos es la forma más rápida de reducir las cancelaciones. Las páginas U1 a U5 y Conclusiones del menú muestran el análisis que respalda este tablero.")
 
 # =====================================================================
 # TAB 1 · SITUACIÓN Y DATOS (U1)
 # =====================================================================
-with tabs[1]:
+if pagina == PAGINAS[1]:
     st.subheader("La situación")
     st.markdown("""
 Un gimnasio de Yecapixtla, Morelos, pierde socios cada mes, pero no sabe **quiénes están por irse**
@@ -436,7 +482,7 @@ a partir de lo que guardaría el sistema de check-in y la caja del gimnasio.
 # =====================================================================
 # TAB 2 · ESTADÍSTICA DESCRIPTIVA Y EXPLORATORIA (U2)
 # =====================================================================
-with tabs[2]:
+if pagina == PAGINAS[2]:
     var = st.selectbox("Variable a explorar", VARIABLES, format_func=NOMBRES.get)
     s = df[var]
     c1, c2, c3, c4 = st.columns(4)
@@ -494,7 +540,7 @@ with tabs[2]:
 # =====================================================================
 # TAB 3 · PREPARACIÓN Y LIMPIEZA (U3)
 # =====================================================================
-with tabs[3]:
+if pagina == PAGINAS[3]:
     st.subheader("Qué problemas tenían los datos y cómo se resolvieron")
     st.dataframe(pd.DataFrame(bitacora, columns=["Paso", "Registros afectados"]),
                  hide_index=True, width="stretch")
@@ -536,7 +582,7 @@ with tabs[3]:
 # =====================================================================
 # TAB 4 · ANÁLISIS INFERENCIAL (U4)
 # =====================================================================
-with tabs[4]:
+if pagina == PAGINAS[4]:
     st.subheader("¿Los socios con entrenador personal asisten más?")
     con_coach = df.loc[df["entrenador_personal"] == "Sí", "visitas_mes"]
     sin_coach = df.loc[df["entrenador_personal"] == "No", "visitas_mes"]
@@ -598,7 +644,9 @@ with tabs[4]:
 # =====================================================================
 # TAB 5 · SEGMENTACIÓN K-MEANS (U5)
 # =====================================================================
-with tabs[5]:
+if pagina == PAGINAS[5]:
+    st.slider("Número de segmentos (k) para explorar", 2, 8, k_optimo, key="k_usuario",
+              help=f"La silueta recomienda k = {k_optimo}")
     st.subheader(f"Se encontraron {k_optimo} perfiles de socios (silueta máxima)")
     sil = pd.DataFrame({"k": list(siluetas), "silueta": list(siluetas.values())})
     fig = px.line(sil, x="k", y="silueta", markers=True, color_discrete_sequence=[GRIS],
@@ -657,9 +705,9 @@ La **silueta** compara qué tan cerca está cada socio de su propio grupo contra
     st.dataframe(perfil, width="stretch")
 
 # =====================================================================
-# TAB 6 · RECOMENDACIÓN (storytelling)
+# CONCLUSIONES · RECOMENDACIÓN (storytelling)
 # =====================================================================
-with tabs[6]:
+if pagina == PAGINAS[6]:
     riesgo = limpio[limpio["segmento"] == "En riesgo de abandono"]
     premium = limpio[limpio["segmento"] == "Socios premium"]
     st.subheader("Lo que sabemos")
@@ -691,11 +739,12 @@ empezando por los socios en riesgo, y medir si baja la tasa de cancelación.
 """)
 
 # =====================================================================
-# TAB 7 · PRUEBAS Y AJUSTES DEL PROTOTIPO (6.4)
+# CONCLUSIONES · PRUEBAS Y AJUSTES DEL PROTOTIPO (6.4)
 # =====================================================================
-with tabs[7]:
+if pagina == PAGINAS[6]:
     import time
-    st.subheader("Pruebas automáticas del prototipo")
+    st.divider()
+    st.subheader("Pruebas automáticas del prototipo (6.4)")
     inicio = time.perf_counter()
     repetido = cargar_datos.__wrapped__() if hasattr(cargar_datos, "__wrapped__") else cargar_datos()
     t_carga = time.perf_counter() - inicio
